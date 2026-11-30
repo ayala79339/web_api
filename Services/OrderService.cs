@@ -10,6 +10,7 @@ namespace Services
     {
         private readonly IOrderRepository _orderRepository;
 
+        //Where is IOrderRepository registered? The assignment asks every interface a constructor takes to be registered with AddScoped in Program.cs
         public OrderService(IOrderRepository orderRepository)
         {
             _orderRepository = orderRepository;

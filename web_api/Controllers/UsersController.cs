@@ -18,6 +18,8 @@ namespace web_api.Controllers
         }
 
         [HttpPut("{id}")]
+        //The assignment asks PUT to return Ok(): change void to IActionResult and return Ok() at the end
+        //The assignment asks PUT with a weak password to return 400: check the password strength here too, as in Post
         public async Task Put(int id, [FromBody] User userToUpdate)
         {
             await _userService.UpdateUser(id,userToUpdate);           
@@ -38,6 +40,7 @@ namespace web_api.Controllers
         [HttpPost("loguppost")]
         public async Task<ActionResult<User>> Post([FromBody] User user)
         {   int strengh = _passwordService.GetStrength(user.Password);
+            //Which score is too weak? The assignment asks a weak password (score below 3) to return 400, but this checks for a score below 1
             if (strengh < 1)
             {
                 return BadRequest("Password is too weak");

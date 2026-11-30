@@ -11,6 +11,7 @@ namespace Services
 
         public async Task<User?> Login(UserLog log)
         {
+            //Does login check the password? The assignment asks login with a wrong password to return 204, but this only looks up the email
             var user = await _repo.GetByEmail(log.Email);
             return user;
         }

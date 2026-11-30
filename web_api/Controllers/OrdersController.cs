@@ -10,6 +10,7 @@ namespace web_api.Controllers
     public class OrdersController : ControllerBase
     {
         private readonly IOrderService _orderService;
+        //Where is IOrderService registered? The assignment asks every interface a constructor takes to be registered with AddScoped in Program.cs
         public OrdersController(IOrderService orderService)
         {
             _orderService = orderService;

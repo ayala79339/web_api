@@ -11,6 +11,7 @@ namespace web_api.Controllers
     {
         private readonly IProductService _productService;         
 
+        //Where is IProductService registered? The assignment asks every interface a constructor takes to be registered with AddScoped in Program.cs
         public ProductsController(IProductService productService)
         {
             _productService = productService;            

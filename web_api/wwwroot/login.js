@@ -7,6 +7,7 @@ const update = document.getElementById("update")
 const text = document.getElementById("text")
 const pass_strengh = document.getElementById("pass_strengh")
 
+//What happens on login.html when nothing is saved yet? curr_user is null then, and curr_user.firstName would throw
 const curr_user = JSON.parse(localStorage.getItem('current user'));
 if (text)
     text.innerHTML = `hello and wellcome ${curr_user.firstName} ${curr_user.lastName}`
@@ -92,6 +93,7 @@ async function check_pass()
     
     const response = await fetch('password/check_strengh', { method: 'post', headers: { 'content-Type': 'application/json' }, body: JSON.stringify(curr_user.password) })
     if (response.ok) {
+        //Where is score defined? It is used in this function but never declared
         score = await response.json();
         
         pass_strengh.innerHTML = `password strengh: ${score}`;

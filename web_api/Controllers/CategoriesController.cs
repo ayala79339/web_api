@@ -10,6 +10,7 @@ namespace web_api.Controllers
     {
         
         private readonly ICategoryService _service;
+        //Where is ICategoryService registered? The assignment asks every interface a constructor takes to be registered with AddScoped in Program.cs
         public CategoriesController(ICategoryService service)
         {
             _service = service;
