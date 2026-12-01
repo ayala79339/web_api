@@ -1,6 +1,7 @@
+using AutoMapper;
+using Microsoft.EntityFrameworkCore;
 using Repositories;
 using Services;
-using Microsoft.EntityFrameworkCore;
 
 namespace web_api
 { 
@@ -16,17 +17,26 @@ namespace web_api
             builder.Services.AddControllers();
 
             builder.Services.AddDbContext<AppDbContext>(options=>
-            options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+            options.UseSqlServer(builder.Configuration.GetConnectionString("home")));
 
             builder.Services.AddScoped<IUserRepository,UserRepository>();
             builder.Services.AddScoped<IUserService, UserService>();
-            builder.Services.AddScoped<IPasswordService, PasswordService>();
+            builder.Services.AddScoped<IPasswordService, PasswordService>();           
+            builder.Services.AddScoped<IOrderService, OrderService>();           
+            builder.Services.AddScoped<IOrderRepository, OrderRepository>();
 
 
-            builder.Services.AddOpenApi();
+
+            builder.Services.AddOpenApi(options =>
+            {
+                options.OpenApiVersion = Microsoft.OpenApi.OpenApiSpecVersion.OpenApi3_0;
+            });
+
+             
 
             //builder.Services.AddScoped<IPasswordService, PasswordService>();
             var app = builder.Build();
+
             if (app.Environment.IsDevelopment())
             {
                 app.MapOpenApi();
@@ -35,6 +45,7 @@ namespace web_api
                     options.SwaggerEndpoint("/openapi/v1.json", "v1");
                 });
             }
+
 
 
             // Configure the HTTP request pipeline.

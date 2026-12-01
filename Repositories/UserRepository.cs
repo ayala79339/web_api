@@ -13,7 +13,7 @@ namespace Repositories
         }
         public async Task<User?> AddUser(User user)
         {             
-            await appContext.Users.AddAsync(user);
+            await appContext.Users.AddAsync(user);           
             await appContext.SaveChangesAsync();
             return user;
         }
@@ -32,6 +32,10 @@ namespace Repositories
             userToUpdate.Id=id;             
             appContext.Users.Update(userToUpdate);
             await appContext.SaveChangesAsync();
+        }
+        public async Task<bool> IsEmailExist(string Email)
+        {
+            return await appContext.Users.AnyAsync(u => u.Email == Email);
         }
     }
 }

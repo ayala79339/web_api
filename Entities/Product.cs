@@ -19,5 +19,7 @@ namespace Entities
         public string ImageName { get; set; }
         [Key]
         public int Id { get; set; }
+
+        public virtual Category Category { get; set; }
     }
 }

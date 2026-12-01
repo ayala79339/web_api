@@ -1,7 +1,9 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using AutoMapper;
+using Entities;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Services;
-using Entities;
+using DTO;
 
 namespace web_api.Controllers
 {
@@ -9,17 +11,22 @@ namespace web_api.Controllers
     [ApiController]
     public class ProductsController : Controller
     {
-        private readonly IProductService _productService;         
-
-        public ProductsController(IProductService productService)
+        private readonly IProductService _productService;
+        private readonly IMapper _mapper;
+        public ProductsController(IProductService productService, IMapper mapper)
         {
-            _productService = productService;            
+            _productService = productService;
+            _mapper = mapper;
         }
         [HttpGet]
-        public async Task<List<Product>> GetProducts()
+        public async Task<(List<ProductDTOResponse> Items, int TotalCount)> GetProducts()
         {
-            var products = await _productService.Get();
-            return products;
+            int position = 0;
+            int skip = 10;
+            var products = await _productService.Get(position,skip,null,null,null,null);
+            IEnumerable<ProductDTOResponse> productDTOResponses = _mapper.Map<IEnumerable<Product>, IEnumerable<ProductDTOResponse>>(products.Items);
+            
+            return (productDTOResponses.ToList(), products.TotalCount); 
         }
     }
 }

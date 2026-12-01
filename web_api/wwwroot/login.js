@@ -27,16 +27,18 @@ const log_up = async () => {
         lastName: document.getElementById("last_name").value
 
     }
-
+ 
     const response = await fetch('/users/loguppost',
         { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(DataToPost) })
-    if (response.ok)
-    {
-        throw ("המשתמש נרשם בהצלחה!")
-       
-    }
-    else
-        throw (`יש בעיה!-קוד שגיאה: ${response.status}`)
+      if (response.ok) {
+          throw ("המשתמש נרשם בהצלחה!")
+
+      }
+      else {
+          const errorMessage = await response.text();
+          throw (`יש בעיה- : ${errorMessage}`)
+      }
+        
 }
     catch (e) {
         alert(e)
@@ -54,8 +56,7 @@ const log_in = async () => {
 
     if (response.status==200) {
         const response_data = await response.json()
-        localStorage.setItem('current user', JSON.stringify(response_data))
-        
+        localStorage.setItem('current user', JSON.stringify(response_data))        
         window.location.href = "update.html";       
     }
     else

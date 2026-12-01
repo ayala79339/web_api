@@ -11,5 +11,6 @@ namespace Services
         Task<User?> GetUserById(int id);
         Task UpdateUser(int id,User user);
         Task<User?> AddUser(User user);
+        Task<bool> IsEmailExist(string Email);
     }
 }

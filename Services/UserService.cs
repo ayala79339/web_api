@@ -9,6 +9,12 @@ namespace Services
         private readonly IUserRepository _repo;
         public UserService(IUserRepository repo) => _repo = repo;
 
+        public async Task<bool> IsEmailExist(string Email)
+        {
+            bool  flag =await _repo.IsEmailExist(Email);
+            return flag;
+        }
+
         public async Task<User?> Login(UserLog log)
         {
             var user = await _repo.GetByEmail(log.Email);

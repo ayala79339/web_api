@@ -8,16 +8,14 @@ namespace Repositories
 {
     public class OrderRepository : IOrderRepository
     {
-        private readonly DbContext _context;
-        public OrderRepository(DbContext context)
+        private readonly AppDbContext _context;
+        public OrderRepository(AppDbContext context)
         {
             _context = context;
         }
         public async Task<Order?> GetById(int id)
-        { 
-            var order= await _context.FindAsync<Order>(id);
-             
-            return order;
+        {
+            return await _context.Orders.FirstOrDefaultAsync(o => o.Id == id);
         }
         public async Task<Order?> Add(Order order)
         {

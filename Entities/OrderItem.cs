@@ -15,5 +15,9 @@ namespace Entities
         public int Quantity { get; set; }
         [Key]
         public int Id { get; set; }
+
+
+        public virtual Product Product { get; set; }
+
     }
 }
