@@ -9,6 +9,7 @@ namespace Services
         int GetStrength(string password);
     }
 
+    //This file also declares PasswordService: the assignment asks each file to be named after the type it declares, so move it to PasswordService.cs
     public class PasswordService : IPasswordService
         {
             public int GetStrength(string password)
