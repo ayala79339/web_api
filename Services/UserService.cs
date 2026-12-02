@@ -15,6 +15,7 @@ namespace Services
             return flag;
         }
 
+        //The assignment asks to write a log message with ILogger when a user logs in: receive ILogger<UserService> in the constructor and call it here
         public async Task<User?> Login(UserLog log)
         {
             var user = await _repo.GetByEmail(log.Email);

@@ -22,6 +22,8 @@ namespace web_api.Controllers
         }
 
         [HttpPut("{id}")]
+        //The assignment asks PUT to return Ok(): change Task to Task<IActionResult> and return Ok() at the end
+        //Where is the password strength check in PUT? The assignment asks to return 400 for a weak password here too
         public async Task Put(int id, [FromBody] UserDTORequest userDTOToUpdate)
         {
             User  userToUpdate=_mapper.Map<UserDTORequest, User>(userDTOToUpdate);
@@ -46,6 +48,7 @@ namespace web_api.Controllers
        public async Task<ActionResult<UserDTOResponse>> Post([FromBody] UserDTORequest userDTO)
         { 
             int strengh = _passwordService.GetStrength(userDTO.Password);
+            //The assignment asks to keep the password strength threshold in appsettings and read it with IConfiguration, not to write the number in the code
             if (strengh < 1)
             {
                 return BadRequest("Password is too weak");
