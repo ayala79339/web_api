@@ -14,6 +14,7 @@ namespace web_api.Controllers
         private readonly ICategoryService _service;
         private readonly IMapper _mapper;
 
+        //Who gives the controller an ICategoryService? The assignment asks to register it in Program.cs (AddScoped)
         public CategoriesController(ICategoryService service, IMapper mapper)
         {
             _service = service;

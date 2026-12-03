@@ -24,6 +24,7 @@ namespace web_api.Controllers
       
         // POST: PasswardController/Edit/5
         [HttpPost("check_strengh")] 
+        //The assignment asks the password controller to take IPasswordService and call it, not to call Zxcvbn directly. Who gives it the service?
         public int CheckStraingh([FromBody] string passward )
         {
             if (passward == null)

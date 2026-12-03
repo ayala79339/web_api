@@ -13,6 +13,7 @@ namespace web_api.Controllers
     {
         private readonly IProductService _productService;
         private readonly IMapper _mapper;
+        //Who gives the controller an IProductService? The assignment asks to register it in Program.cs (AddScoped)
         public ProductsController(IProductService productService, IMapper mapper)
         {
             _productService = productService;
