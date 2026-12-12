@@ -1,5 +1,4 @@
-﻿
-using Entities;
+﻿using Entities;
 using Repositories;
 
 namespace Services
@@ -9,9 +8,9 @@ namespace Services
         private readonly IUserRepository _repo;
         public UserService(IUserRepository repo) => _repo = repo;
 
-        public async Task<bool> IsEmailExist(string Email)
+        public async Task<bool> IsEmailTaken(string email)
         {
-            bool  flag =await _repo.IsEmailExist(Email);
+            bool  flag =await _repo.IsEmailTaken(email);
             return flag;
         }
 
@@ -27,9 +26,9 @@ namespace Services
         }
         public async Task UpdateUser(int id,User user)
         {
-            await _repo.Update(id,user);             
+            await _repo.Update(id,user);
         }
-        public async Task<User?> AddUser(User user)
+        public async Task<User> AddUser(User user)
         {
             var addedUser = await _repo.AddUser(user);
             return addedUser;

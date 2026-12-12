@@ -1,38 +1,32 @@
 ﻿using Entities;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Internal;
-using System;
-using System.Collections.Generic;
-using System.Text;
-using System.Threading.Channels;
 
 namespace Repositories
 {
     public class ProductRepository : IProductRepository
     {
-        readonly AppDbContext appContext;
+        private readonly AppDbContext _context;
 
-        public ProductRepository(AppDbContext appContext)
+        public ProductRepository(AppDbContext context)
         {
-            this.appContext = appContext;
+            _context = context;
         }
 
-        public async Task<(List<Product> Items, int TotalCount)> Get(int position, int skip, string? desc, int? minPrice, int? maxPrice,
-        int?[] categoryIds)
+        public async Task<(List<Product> Items, int TotalCount)> Get(int pageNumber, int pageSize, string? description,
+            int? minPrice, int? maxPrice, int?[] categoryIds)
         {
-            var query = appContext.Products.Where(product =>
-            (desc == null ? (true) : (product.Description.Contains(desc)))
-            && ((minPrice == null) ? (true) : (product.Price >= minPrice))
-            && ((maxPrice == null) ? (true) : (product.Price <= maxPrice))
-            && ((categoryIds.Length == 0) ? (true) : (categoryIds.Contains(product.CategoryId))))
-            .OrderBy(product => product.Price);
+            var query = _context.Products
+                .Include(product => product.Category)
+                .Where(product =>
+                    (description == null || product.Description.Contains(description))
+                    && (minPrice == null || product.Price >= minPrice)
+                    && (maxPrice == null || product.Price <= maxPrice)
+                    && (categoryIds.Length == 0 || categoryIds.Contains(product.CategoryId)))
+                .OrderBy(product => product.Price);
 
-            Console.WriteLine(query.ToQueryString());
-            List<Product> products = await query.Skip((position - 1) * skip)
-            .Take(skip).ToListAsync();
-            var total = await query.CountAsync();
-            return (products, total);
+            List<Product> products = await query.Skip((pageNumber - 1) * pageSize).Take(pageSize).ToListAsync();
+            int totalCount = await query.CountAsync();
+            return (products, totalCount);
         }
     }
-
 }

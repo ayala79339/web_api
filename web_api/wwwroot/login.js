@@ -1,103 +1,76 @@
-// JavaScript source code
-const logupbut = document.getElementById("logup_but")
-const loginbut = document.getElementById("login_but")
-const updatebut = document.getElementById("update_but")
 const left = document.getElementById("left")
 const update = document.getElementById("update")
 const text = document.getElementById("text")
-const pass_strengh = document.getElementById("pass_strengh")
+const passStrengh = document.getElementById("pass_strengh")
 
-const curr_user = JSON.parse(localStorage.getItem('current user'));
+const currUser = JSON.parse(localStorage.getItem('current user'))
 if (text)
-    text.innerHTML = `hello and wellcome ${curr_user.firstName} ${curr_user.lastName}`
+    text.textContent = `hello and wellcome ${currUser.firstName} ${currUser.lastName}`
 
-const show_logup =() => {
-    left.style.display='block'
+const showLogup = () => {
+    left.style.display = 'block'
 }
-const show_update = () => {
+
+const showUpdate = () => {
     update.style.display = 'block'
 }
- 
-const log_up = async () => {
-  try {
-    const DataToPost = {
-        email: document.getElementById("email").value,
-        password: document.getElementById("password").value,
-        firstName: document.getElementById("first_name").value,
-        lastName: document.getElementById("last_name").value
 
+const sendJson = (url, method, data) =>
+    fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+
+const logUp = async () => {
+    try {
+        const newUser = {
+            email: document.getElementById("email").value,
+            password: document.getElementById("password").value,
+            firstName: document.getElementById("first_name").value,
+            lastName: document.getElementById("last_name").value
+        }
+        const response = await sendJson('/users/loguppost', 'POST', newUser)
+        if (!response.ok)
+            throw new Error(await response.text())
+        alert("המשתמש נרשם בהצלחה!")
     }
- 
-    const response = await fetch('/users/loguppost',
-        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(DataToPost) })
-      if (response.ok) {
-          throw ("המשתמש נרשם בהצלחה!")
-
-      }
-      else {
-          const errorMessage = await response.text();
-          throw (`יש בעיה- : ${errorMessage}`)
-      }
-        
-}
     catch (e) {
-        alert(e)
+        alert(`יש בעיה- : ${e.message}`)
     }
 }
 
-const log_in = async () => {
-  
-    const LogDataToPost = {
+const logIn = async () => {
+    const loginData = {
         email: document.getElementById("logemail").value,
         password: document.getElementById("logpassword").value
     }
-    const response = await fetch('/users/loginpost',
-        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(LogDataToPost) })
+    const response = await sendJson('/users/loginpost', 'POST', loginData)
 
-    if (response.status==200) {
-        const response_data = await response.json()
-        localStorage.setItem('current user', JSON.stringify(response_data))        
-        window.location.href = "update.html";       
-    }
-    else
+    // A wrong password returns 204, which response.ok would accept.
+    if (response.status !== 200) {
         alert(response.status)
- 
-   
-  }
-   
-async function update_user() {
+        return
+    }
+    localStorage.setItem('current user', JSON.stringify(await response.json()))
+    window.location.href = "update.html"
+}
 
-    const dataToUpdate = {
+const updateUser = async () => {
+    const updatedUser = {
         email: document.getElementById("updateEmail").value,
         password: document.getElementById("updatePassword").value,
         firstName: document.getElementById("updateFirstName").value,
         lastName: document.getElementById("updateLastName").value
-    }   
-
-    const id = curr_user.id
-
-    const response = await fetch(`/users/${id}`,
-        { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dataToUpdate) }
-    )
+    }
+    const response = await sendJson(`/users/${currUser.id}`, 'PUT', updatedUser)
     if (response.ok)
         alert("הפרטים עודכנו בהצלחה!")
-
     else
         alert("משהו השתבש בדרך-נסה שנית!")
-
 }
- 
 
-async function check_pass()
-{
-    
-    const response = await fetch('password/check_strengh', { method: 'post', headers: { 'content-Type': 'application/json' }, body: JSON.stringify(curr_user.password) })
-    if (response.ok) {
-        score = await response.json();
-        
-        pass_strengh.innerHTML = `password strengh: ${score}`;
-    }
+const checkPass = async () => {
+    const password = document.getElementById("updatePassword").value
+    const response = await sendJson('/password/check_strengh', 'POST', password)
+    if (response.ok)
+        passStrengh.textContent = `password strengh: ${await response.json()}`
     else
-        pass_strengh.innerHTML = `can not check password strengh! try again`;
-
+        passStrengh.textContent = `can not check password strengh! try again`
 }

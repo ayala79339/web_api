@@ -1,8 +1,5 @@
-﻿using Entities; 
+﻿using Entities;
 using Repositories;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Services
 {
@@ -10,13 +7,11 @@ namespace Services
     {
         private readonly IProductRepository _repo;
         public ProductService(IProductRepository repo) => _repo = repo;
-        public async Task<(List<Product> Items, int TotalCount)> Get(int position, int skip, string? desc, int? minPrice, int? maxPrice,
-        int?[] categoryIds)
+
+        public async Task<(List<Product> Items, int TotalCount)> Get(int pageNumber, int pageSize, string? description,
+            int? minPrice, int? maxPrice, int?[] categoryIds)
         {
-            var list = await _repo.Get(position, skip, desc, minPrice, maxPrice, categoryIds);
-            return list;
+            return await _repo.Get(pageNumber, pageSize, description, minPrice, maxPrice, categoryIds);
         }
-
-
     }
 }

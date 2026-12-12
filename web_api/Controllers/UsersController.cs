@@ -1,8 +1,8 @@
-using Microsoft.AspNetCore.Mvc; 
-using Entities;
-using Services;
-using AutoMapper;
+﻿using AutoMapper;
 using DTO;
+using Entities;
+using Microsoft.AspNetCore.Mvc;
+using Services;
 
 namespace web_api.Controllers
 {
@@ -10,6 +10,8 @@ namespace web_api.Controllers
     [Route("[controller]")]
     public class UsersController : ControllerBase
     {
+        private const int MinPasswordStrength = 1;
+
         private readonly IUserService _userService;
         private readonly IPasswordService _passwordService;
         private readonly IMapper _mapper;
@@ -22,56 +24,43 @@ namespace web_api.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task Put(int id, [FromBody] UserDTORequest userDTOToUpdate)
+        public async Task Put(int id, [FromBody] UserDTORequest userDTO)
         {
-            User  userToUpdate=_mapper.Map<UserDTORequest, User>(userDTOToUpdate);
-            await _userService.UpdateUser(id,userToUpdate);           
+            await _userService.UpdateUser(id, _mapper.Map<User>(userDTO));
         }
-
-  
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<UserDTOResponse>> Get(int id )
+        public async Task<ActionResult<UserDTOResponse>> Get(int id)
         {
-            var user = await _userService.GetUserById(id);
+            User? user = await _userService.GetUserById(id);
             if (user == null)
                 return NotFound();
-            UserDTOResponse userDTOResponse = _mapper.Map<User, UserDTOResponse>(user);
-            return userDTOResponse;   
+            return _mapper.Map<UserDTOResponse>(user);
         }
 
-        
         [HttpPost("loguppost")]
-        
-       public async Task<ActionResult<UserDTOResponse>> Post([FromBody] UserDTORequest userDTO)
-        { 
-            int strengh = _passwordService.GetStrength(userDTO.Password);
-            if (strengh < 1)
-            {
+        public async Task<ActionResult<UserDTOResponse>> Post([FromBody] UserDTORequest userDTO)
+        {
+            if (_passwordService.GetStrength(userDTO.Password) < MinPasswordStrength)
                 return BadRequest("Password is too weak");
-            }
-           bool degel=await _userService.IsEmailExist(userDTO.Email);
-            if (degel)
+
+            bool isEmailTaken = await _userService.IsEmailTaken(userDTO.Email);
+            if (isEmailTaken)
                 return BadRequest("Email already exist!");
 
-            User user = _mapper.Map<UserDTORequest, User>(userDTO);
-            var addedUser = await _userService.AddUser(user);
-            if (addedUser == null)
-                return BadRequest();
-            UserDTOResponse userDTOResponse = _mapper.Map<User, UserDTOResponse>(addedUser);
-            return CreatedAtAction(nameof(Get), new { id = addedUser.Id }, userDTOResponse);
+            User addedUser = await _userService.AddUser(_mapper.Map<User>(userDTO));
+            return CreatedAtAction(nameof(Get), new { id = addedUser.Id }, _mapper.Map<UserDTOResponse>(addedUser));
         }
 
         [HttpPost("loginpost")]
-        public async Task<ActionResult<UserDTOResponse>> Post([FromBody] UserLog loginUser )
-        {            
-            var user = await _userService.Login(loginUser);
+        public async Task<ActionResult<UserDTOResponse>> Post([FromBody] UserLog loginUser)
+        {
+            User? user = await _userService.Login(loginUser);
             if (user == null)
                 return NotFound();
-            
-            UserDTOResponse userDTOResponse = _mapper.Map<User, UserDTOResponse>(user);
-            return userDTOResponse;
+            if (user.Password != loginUser.Password)
+                return NoContent();
+            return _mapper.Map<UserDTOResponse>(user);
         }
-    } 
-     
     }
+}

@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations;
-using System.Text;
+﻿using System.ComponentModel.DataAnnotations;
 
 namespace DTO
 {
@@ -18,6 +15,9 @@ namespace DTO
         decimal Price,
         string Description,
         string ImageName,
-        string CategoryName        
+        string CategoryName
     );
+    public record ProductsPageDTOResponse
+    (List<ProductDTOResponse> Items,
+     int TotalCount);
 }

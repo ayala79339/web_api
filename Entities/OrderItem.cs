@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations;
-using System.Text;
+﻿using System.ComponentModel.DataAnnotations;
 
 namespace Entities
 {
@@ -11,13 +8,11 @@ namespace Entities
         public int ProductId { get; set; }
         [Required]
         public int OrderId { get; set; }
-        [Required]      
+        [Required]
         public int Quantity { get; set; }
         [Key]
         public int Id { get; set; }
 
-
-        public virtual Product Product { get; set; }
-
+        public virtual Product? Product { get; set; }
     }
 }

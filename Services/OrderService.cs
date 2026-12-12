@@ -1,8 +1,5 @@
 ﻿using Entities;
 using Repositories;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Services
 {
@@ -19,10 +16,9 @@ namespace Services
             return await _orderRepository.Add(order);
         }
 
-        public async Task<Order> GetById(int id)
+        public async Task<Order?> GetById(int id)
         {
             return await _orderRepository.GetById(id);
         }
     }
-}   
- 
+}

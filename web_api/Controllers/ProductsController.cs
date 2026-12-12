@@ -1,32 +1,31 @@
 ﻿using AutoMapper;
-using Entities;
-using Microsoft.AspNetCore.Http;
+using DTO;
 using Microsoft.AspNetCore.Mvc;
 using Services;
-using DTO;
 
 namespace web_api.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class ProductsController : Controller
+    public class ProductsController : ControllerBase
     {
+        private const int FirstPage = 1;
+        private const int PageSize = 10;
+
         private readonly IProductService _productService;
         private readonly IMapper _mapper;
+
         public ProductsController(IProductService productService, IMapper mapper)
         {
             _productService = productService;
             _mapper = mapper;
         }
+
         [HttpGet]
-        public async Task<(List<ProductDTOResponse> Items, int TotalCount)> GetProducts()
+        public async Task<ActionResult<ProductsPageDTOResponse>> GetProducts()
         {
-            int position = 0;
-            int skip = 10;
-            var products = await _productService.Get(position,skip,null,null,null,null);
-            IEnumerable<ProductDTOResponse> productDTOResponses = _mapper.Map<IEnumerable<Product>, IEnumerable<ProductDTOResponse>>(products.Items);
-            
-            return (productDTOResponses.ToList(), products.TotalCount); 
+            var (products, totalCount) = await _productService.Get(FirstPage, PageSize, null, null, null, []);
+            return new ProductsPageDTOResponse(_mapper.Map<List<ProductDTOResponse>>(products), totalCount);
         }
     }
 }

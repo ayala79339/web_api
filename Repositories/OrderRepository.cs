@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using Entities;
+﻿using Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Repositories
@@ -15,9 +12,9 @@ namespace Repositories
         }
         public async Task<Order?> GetById(int id)
         {
-            return await _context.Orders.FirstOrDefaultAsync(o => o.Id == id);
+            return await _context.Orders.Include(o => o.User).Include(o => o.OrderItems).ThenInclude(i => i.Product).FirstOrDefaultAsync(o => o.Id == id);
         }
-        public async Task<Order?> Add(Order order)
+        public async Task<Order> Add(Order order)
         {
             await _context.AddAsync(order);
             await _context.SaveChangesAsync();

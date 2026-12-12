@@ -1,13 +1,9 @@
-﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations;
-using System.Text;
+﻿using System.ComponentModel.DataAnnotations;
 
 namespace DTO
 {
     public record OrderItemDTOResponse(
       int ProductId,int Quantity,string ProductName);
     public record OrderItemDTORequest(
-       [Required] int productId, [Required] int Quantity);
-
+       [Required] int ProductId, [Required] int Quantity);
 }

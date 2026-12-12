@@ -1,18 +1,14 @@
-using AutoMapper;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Repositories;
 using Services;
 
 namespace web_api
-{ 
+{
     public class Program
     {
         public static void Main(string[] args)
         {
-
             var builder = WebApplication.CreateBuilder(args);
-
-            // Add services to the container.
 
             builder.Services.AddControllers();
 
@@ -21,20 +17,21 @@ namespace web_api
 
             builder.Services.AddScoped<IUserRepository,UserRepository>();
             builder.Services.AddScoped<IUserService, UserService>();
-            builder.Services.AddScoped<IPasswordService, PasswordService>();           
-            builder.Services.AddScoped<IOrderService, OrderService>();           
+            builder.Services.AddScoped<IPasswordService, PasswordService>();
+            builder.Services.AddScoped<IOrderService, OrderService>();
             builder.Services.AddScoped<IOrderRepository, OrderRepository>();
+            builder.Services.AddScoped<IProductService, ProductService>();
+            builder.Services.AddScoped<IProductRepository, ProductRepository>();
+            builder.Services.AddScoped<ICategoryService, CategoryService>();
+            builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 
-
+            builder.Services.AddAutoMapper(cfg => cfg.AddProfile<EF.Mapping.MappingProfile>());
 
             builder.Services.AddOpenApi(options =>
             {
                 options.OpenApiVersion = Microsoft.OpenApi.OpenApiSpecVersion.OpenApi3_0;
             });
 
-             
-
-            //builder.Services.AddScoped<IPasswordService, PasswordService>();
             var app = builder.Build();
 
             if (app.Environment.IsDevelopment())
@@ -45,10 +42,6 @@ namespace web_api
                     options.SwaggerEndpoint("/openapi/v1.json", "v1");
                 });
             }
-
-
-
-            // Configure the HTTP request pipeline.
 
             app.UseHttpsRedirection();
             app.UseAuthorization();

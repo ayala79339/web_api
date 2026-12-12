@@ -1,8 +1,5 @@
 ﻿using Entities;
-using Repositories; 
-using System;
-using System.Collections.Generic;
-using System.Text;
+using Repositories;
 
 namespace Services
 {
@@ -10,7 +7,7 @@ namespace Services
     {
         private readonly ICategoryRepository _repo;
         public CategoryService(ICategoryRepository repo) => _repo = repo;
-        public async Task<List<Category?>> Get()
+        public async Task<List<Category>> Get()
         {
             var list = await _repo.Get();
             return list;

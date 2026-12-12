@@ -1,23 +1,19 @@
 ﻿using Entities;
-using System;
-using System.Collections.Generic;
-using System.Text;
 using Microsoft.EntityFrameworkCore;
 
 namespace Repositories
 {
     public class CategoryRepository : ICategoryRepository
     {
-        readonly AppDbContext appContext;
+        private readonly AppDbContext _context;
 
-        public CategoryRepository(AppDbContext appContext)
+        public CategoryRepository(AppDbContext context)
         {
-            this.appContext = appContext;
+            _context = context;
         }
-        public async Task<List<Category?>> Get()
+        public async Task<List<Category>> Get()
         {
-            return await appContext.Categories.ToListAsync();
+            return await _context.Categories.ToListAsync();
         }
-  
     }
 }

@@ -1,41 +1,41 @@
-﻿using Entities; 
+﻿using Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Repositories
 {
     public class UserRepository : IUserRepository
     {
-        readonly AppDbContext appContext;
+        private readonly AppDbContext _context;
 
-        public UserRepository(AppDbContext appContext)
+        public UserRepository(AppDbContext context)
         {
-            this.appContext = appContext;
+            _context = context;
         }
-        public async Task<User?> AddUser(User user)
-        {             
-            await appContext.Users.AddAsync(user);           
-            await appContext.SaveChangesAsync();
+        public async Task<User> AddUser(User user)
+        {
+            await _context.Users.AddAsync(user);
+            await _context.SaveChangesAsync();
             return user;
         }
         public async Task<User?> GetByEmail(string email)
-        { 
-            return await appContext.Users.FirstOrDefaultAsync(u => u.Email == email);
+        {
+            return await _context.Users.FirstOrDefaultAsync(u => u.Email == email);
         }
 
         public async Task<User?> GetById(int id)
         {
-            return await appContext.Users.FirstOrDefaultAsync(u => u.Id == id);
+            return await _context.Users.FirstOrDefaultAsync(u => u.Id == id);
         }
 
         public async Task Update(int id,User userToUpdate)
         {
-            userToUpdate.Id=id;             
-            appContext.Users.Update(userToUpdate);
-            await appContext.SaveChangesAsync();
+            userToUpdate.Id=id;
+            _context.Users.Update(userToUpdate);
+            await _context.SaveChangesAsync();
         }
-        public async Task<bool> IsEmailExist(string Email)
+        public async Task<bool> IsEmailTaken(string email)
         {
-            return await appContext.Users.AnyAsync(u => u.Email == Email);
+            return await _context.Users.AnyAsync(u => u.Email == email);
         }
     }
 }
