@@ -1,0 +1,156 @@
+{
+  "$schema": "https://github.com/Azure/data-api-builder/releases/download/v2.1.7/dab.draft.schema.json",
+  "data-source": {
+    "database-type": "mssql",
+    "connection-string": "Server=(localdb)\\MSSQLLocalDB;Database=shop_proj;Trusted_Connection=True;TrustServerCertificate=True;"
+  },
+  "runtime": {
+    "rest": {
+      "enabled": false
+    },
+    "graphql": {
+      "enabled": false
+    },
+    "mcp": {
+      "enabled": true,
+      "path": "/mcp",
+      "dml-tools": {
+        "describe-entities": true,
+        "read-records": true,
+        "aggregate-records": true,
+        "create-record": false,
+        "update-record": false,
+        "delete-record": false,
+        "execute-entity": false
+      }
+    },
+    "host": {
+      "mode": "development",
+      "authentication": {
+        "provider": "Unauthenticated"
+      }
+    },
+    "telemetry": {
+      "log-level": {
+        "default": "warning"
+      }
+    }
+  },
+  "entities": {
+    "Category": {
+      "description": "Product categories in the shop",
+      "source": {
+        "object": "dbo.Categories",
+        "type": "table"
+      },
+      "fields": [
+        { "name": "Id", "primary-key": true },
+        { "name": "CategoryName" }
+      ],
+      "permissions": [
+        {
+          "role": "anonymous",
+          "actions": [
+            "read"
+          ]
+        }
+      ]
+    },
+    "Product": {
+      "description": "Products for sale. CategoryId refers to Category.Id",
+      "source": {
+        "object": "dbo.Products",
+        "type": "table"
+      },
+      "fields": [
+        { "name": "Id", "primary-key": true },
+        { "name": "ProductName" },
+        { "name": "CategoryId" },
+        { "name": "Price" },
+        { "name": "Description" },
+        { "name": "ImageName" }
+      ],
+      "permissions": [
+        {
+          "role": "anonymous",
+          "actions": [
+            "read"
+          ]
+        }
+      ]
+    },
+    "Order": {
+      "description": "Customer orders. UserID refers to User.Id",
+      "source": {
+        "object": "dbo.Orders",
+        "type": "table"
+      },
+      "fields": [
+        { "name": "ID", "primary-key": true },
+        { "name": "UserID" },
+        { "name": "TotalSum" },
+        { "name": "OrderDate" }
+      ],
+      "permissions": [
+        {
+          "role": "anonymous",
+          "actions": [
+            "read"
+          ]
+        }
+      ]
+    },
+    "OrderItem": {
+      "description": "Products in each order. OrderID refers to Order.ID, ProductID refers to Product.Id",
+      "source": {
+        "object": "dbo.OrderItems",
+        "type": "table"
+      },
+      "fields": [
+        { "name": "ID", "primary-key": true },
+        { "name": "OrderID" },
+        { "name": "ProductID" },
+        { "name": "Quantity" }
+      ],
+      "permissions": [
+        {
+          "role": "anonymous",
+          "actions": [
+            "read"
+          ]
+        }
+      ]
+    },
+    "User": {
+      "description": "Registered users, without their passwords",
+      "source": {
+        "object": "dbo.Users",
+        "type": "table"
+      },
+      "fields": [
+        { "name": "Id", "primary-key": true },
+        { "name": "Email" },
+        { "name": "FirstName" },
+        { "name": "LastName" }
+      ],
+      "permissions": [
+        {
+          "role": "anonymous",
+          "actions": [
+            {
+              "action": "read",
+              "fields": {
+                "include": [
+                  "*"
+                ],
+                "exclude": [
+                  "Password"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

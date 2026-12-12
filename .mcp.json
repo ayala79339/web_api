@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "shop-db": {
+      "type": "stdio",
+      "command": "dotnet",
+      "args": ["dab", "start", "--mcp-stdio", "--config", "dab-config.json"]
+    }
+  }
+}

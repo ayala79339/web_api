@@ -30,6 +30,10 @@ Requests flow `web_api` (controllers) → `Services` → `Repositories` (`AppDbC
 
 `Program.cs` uses the `home` connection string (LocalDB, `shop_proj`); `seminar` in `appsettings.json` is the alternative server. The repository contains no EF migrations. `dotnet ef` needs the `dotnet-ef` tool, with `--project Repositories --startup-project web_api`.
 
+### MCP server
+
+`.mcp.json` starts the read-only `shop-db` MCP server: Data API Builder, pinned in `dotnet-tools.json` (run `dotnet tool restore` after cloning) and configured in `dab-config.json`. It has its own copy of the connection string. A new table or column must be added to `dab-config.json` to be visible. `User.Password` is excluded on purpose.
+
 ## Known gaps
 
 Remove entries here as they are fixed.
