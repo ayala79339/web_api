@@ -10,9 +10,11 @@ Requires the .NET 10 SDK. Run from the repository root.
 dotnet build web_api.slnx
 dotnet run --project web_api --launch-profile https   # https://localhost:7286, http://localhost:5264
 dotnet format web_api.slnx                            # style rules are in web_api/.editorconfig (that project only)
+dotnet test web_api.slnx
+dotnet test web_api.slnx --filter "FullyQualifiedName~UserServiceTests"   # one class or one test
 ```
 
-There is no test project. In Development, Swagger UI is at `/swagger` and the static frontend at `/login.html`.
+In Development, Swagger UI is at `/swagger` and the static frontend at `/login.html`.
 
 ## Architecture
 
@@ -25,6 +27,12 @@ Requests flow `web_api` (controllers) → `Services` → `Repositories` (`AppDbC
 - **Adding a resource** touches every layer: entity, `DbSet` in `AppDbContext`, repository and service with their interfaces, DTOs, maps in both directions, controller, and the `AddScoped` registrations in `web_api/Program.cs`. A missing registration or map still builds and only fails at runtime, so call the endpoint to verify.
 - **Routes are inconsistent:** Products and Categories are under `api/[controller]`; Users, Orders and Password are under `[controller]`. The frontend hardcodes misspelled paths (`/users/loguppost`, `password/check_strengh`), so rename both sides together.
 - **Login** (`POST /users/loginpost`) returns 404 for an unknown email and 204 for a wrong password; `login.js` treats only 200 as success. There is no authentication middleware, and passwords are stored and compared as plain text.
+
+## Tests
+
+`Tests/UnitTests` covers controllers (mocked services, real `MappingProfile` from `TestMapper.Create()`), services (mocked repositories) and repositories (mocked `AppDbContext`) with xUnit, Moq and Moq.EntityFrameworkCore. Create the context with `MockDb.Create()`; every `DbSet` must be `virtual`. The mocks run LINQ in memory, so they do not check `Include`, SQL translation or database constraints.
+
+`Tests/IntegrationTests` runs the same layers against LocalDB, in a `shop_proj_tests` database that `DatabaseFixture` creates from the EF model and deletes afterwards. Inherit `DatabaseTest`: each test runs in a transaction that is rolled back. The schema comes from the entities, so these tests do not notice when the real `shop_proj` tables differ. Run only the fast tests with `--filter "FullyQualifiedName~UnitTests"`.
 
 ## Database
 
@@ -39,4 +47,5 @@ Requests flow `web_api` (controllers) → `Services` → `Repositories` (`AppDbC
 Remove entries here as they are fixed.
 
 - `GET /api/products` has paging hardcoded to page 1 (pages are 1-based) with 10 items, and the repository filters are not exposed as query parameters. Pass an empty array, not null, for `categoryIds`.
+- `PUT /users/{id}` accepts a weak password and returns 500 for an unknown id.
 - `web_api/nlog.config` is unused: no project references NLog.
