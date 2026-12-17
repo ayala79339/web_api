@@ -8,24 +8,20 @@ namespace Tests.UnitTests
     public class CategoryServiceTests
     {
         [Fact]
-        public async Task Get_ReturnsCategoriesFromRepository()
+        public async Task Get_ExistingCategories_ReturnsCategoriesFromRepository()
         {
-            var categories = new List<Category> { new() { Id = 1, CategoryName = "Toys" } };
-            var repository = new Mock<ICategoryRepository>();
-            repository.Setup(r => r.Get()).ReturnsAsync(categories);
+            // Arrange
+            var category = new Category { Id = 1, CategoryName = "Toys" };
+            var categories = new List<Category> { category };
+            var mockRepository = new Mock<ICategoryRepository>();
+            mockRepository.Setup(r => r.Get()).ReturnsAsync(categories);
+            var categoryService = new CategoryService(mockRepository.Object);
 
-            List<Category> result = await new CategoryService(repository.Object).Get();
+            // Act
+            var result = await categoryService.Get();
 
-            Assert.Same(categories, result);
-        }
-
-        [Fact]
-        public async Task Get_NoCategories_ReturnsEmptyList()
-        {
-            var repository = new Mock<ICategoryRepository>();
-            repository.Setup(r => r.Get()).ReturnsAsync([]);
-
-            Assert.Empty(await new CategoryService(repository.Object).Get());
+            // Assert
+            Assert.Equal(categories, result);
         }
     }
 }

@@ -3,29 +3,25 @@ using Repositories;
 
 namespace Tests.IntegrationTests
 {
-    public class DatabaseFixture : IAsyncLifetime
+    public class DatabaseFixture : IDisposable
     {
-        // The database is deleted on every run, so never point this at a real one.
-        private const string ConnectionString =
-            @"Server=(localdb)\MSSQLLocalDB;Database=shop_proj_tests;Trusted_Connection=True;TrustServerCertificate=True;";
+        public AppDbContext Context { get; private set; }
 
-        public async Task InitializeAsync()
+        public DatabaseFixture()
         {
-            await using AppDbContext context = CreateContext();
-            await context.Database.EnsureDeletedAsync();
-            await context.Database.EnsureCreatedAsync();
+            // A new database for every run, so the real shop_proj is never touched.
+            var databaseName = "shop_proj_tests_" + Guid.NewGuid().ToString("N");
+            var options = new DbContextOptionsBuilder<AppDbContext>()
+                .UseSqlServer($"Server=(localdb)\\MSSQLLocalDB;Database={databaseName};Trusted_Connection=True;TrustServerCertificate=True;")
+                .Options;
+            Context = new AppDbContext(options);
+            Context.Database.EnsureCreated();
         }
 
-        public async Task DisposeAsync()
+        public void Dispose()
         {
-            await using AppDbContext context = CreateContext();
-            await context.Database.EnsureDeletedAsync();
-        }
-
-        public AppDbContext CreateContext()
-        {
-            return new AppDbContext(
-                new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(ConnectionString).Options);
+            Context.Database.EnsureDeleted();
+            Context.Dispose();
         }
     }
 }

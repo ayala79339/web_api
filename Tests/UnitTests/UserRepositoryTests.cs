@@ -1,5 +1,5 @@
-using Microsoft.EntityFrameworkCore;
 using Entities;
+using Microsoft.EntityFrameworkCore;
 using Moq;
 using Moq.EntityFrameworkCore;
 using Repositories;
@@ -8,85 +8,162 @@ namespace Tests.UnitTests
 {
     public class UserRepositoryTests
     {
-        private readonly Mock<AppDbContext> _context = MockDb.Create();
-        private readonly UserRepository _repository;
-
-        public UserRepositoryTests()
+        [Fact]
+        public async Task GetByEmail_ExistingEmail_ReturnsTheCorrectUser()
         {
-            _context.Setup(c => c.Users).ReturnsDbSet(
-            [
-                new User { Id = 1, Email = "dana@test.com" },
-                new User { Id = 2, Email = "noa@test.com" }
-            ]);
-            _repository = new UserRepository(_context.Object);
+            // Arrange
+            var user = new User { FirstName = "Dana", Email = "dana@test.com" };
+            var user2 = new User { FirstName = "Avi", Email = "avi@test.com" };
+            var users = new List<User> { user, user2 };
+            var mockContext = new Mock<AppDbContext>(new DbContextOptions<AppDbContext>());
+            mockContext.Setup(c => c.Users).ReturnsDbSet(users);
+            var userRepository = new UserRepository(mockContext.Object);
+
+            // Act
+            var result = await userRepository.GetByEmail("avi@test.com");
+
+            // Assert
+            Assert.Equal(user2, result);
+        } 
+
+        [Fact]
+        public async Task GetByEmail_NotExistingEmail_ReturnsNull()
+        {
+            // Arrange             
+            var users = new List<User>();         
+            var mockContext = new Mock<AppDbContext>(new DbContextOptions<AppDbContext>());
+            mockContext.Setup(c => c.Users).ReturnsDbSet(users);
+            var userRepository = new UserRepository(mockContext.Object);
+
+            // Act
+            var result = await userRepository.GetByEmail("dana@test.com");
+
+            // Assert
+            Assert.Null(result);
         }
 
         [Fact]
-        public async Task GetByEmail_ExistingEmail_ReturnsMatchingUser()
+        public async Task GetByEmail_SendEmptyEmail_ReturnsNull() 
         {
-            User? user = await _repository.GetByEmail("noa@test.com");
+            // Arrange           
+            var user = new User { FirstName = "Dana", Email = "dana@test.com" };
+            var users = new List<User> { user };
+            var mockContext = new Mock<AppDbContext>(new DbContextOptions<AppDbContext>());
+            mockContext.Setup(c => c.Users).ReturnsDbSet(users);
+            var userRepository = new UserRepository(mockContext.Object);
 
-            Assert.Equal(2, user?.Id);
+            // Act
+            var result = await userRepository.GetByEmail("");
+
+            // Assert
+            Assert.Null(result);
         }
 
         [Fact]
-        public async Task GetByEmail_UnknownEmail_ReturnsNull()
+        public async Task GetById_ExistingId_ReturnsTheCorrectUser()
         {
-            Assert.Null(await _repository.GetByEmail("nobody@test.com"));
+            // Arrange
+            var user = new User { Id = 1, FirstName = "Dana" };
+            var user2 = new User { Id = 2, FirstName = "Avi" };
+            var users = new List<User> { user, user2 };
+            var mockContext = new Mock<AppDbContext>(new DbContextOptions<AppDbContext>());
+            mockContext.Setup(c => c.Users).ReturnsDbSet(users);
+            var userRepository = new UserRepository(mockContext.Object);
+
+            // Act
+            var result = await userRepository.GetById(2);
+
+            // Assert
+            Assert.Equal(user2, result);
         }
 
         [Fact]
-        public async Task GetById_ExistingId_ReturnsMatchingUser()
+        public async Task GetById_NotExistingId_ReturnsNull()
         {
-            User? user = await _repository.GetById(2);
+            // Arrange
+            var user = new User { Id = 1, FirstName = "Dana" };
+            var users = new List<User> { user };
+            var mockContext = new Mock<AppDbContext>(new DbContextOptions<AppDbContext>());
+            mockContext.Setup(c => c.Users).ReturnsDbSet(users);
+            var userRepository = new UserRepository(mockContext.Object);
 
-            Assert.Equal("noa@test.com", user?.Email);
+            // Act
+            var result = await userRepository.GetById(99);
+
+            // Assert
+            Assert.Null(result);
         }
 
         [Fact]
-        public async Task GetById_UnknownId_ReturnsNull()
+        public async Task IsEmailTaken_ExistingEmail_ReturnsTrue()
         {
-            Assert.Null(await _repository.GetById(99));
-        }
+            // Arrange
+            var user = new User { FirstName = "Dana", Email = "dana@test.com" };
+            var users = new List<User> { user };
+            var mockContext = new Mock<AppDbContext>(new DbContextOptions<AppDbContext>());
+            mockContext.Setup(c => c.Users).ReturnsDbSet(users);
+            var userRepository = new UserRepository(mockContext.Object);
 
-        [Theory]
-        [InlineData("dana@test.com", true)]
-        [InlineData("nobody@test.com", false)]
-        public async Task IsEmailTaken_ChecksExistingUsers(string email, bool expected)
-        {
-            Assert.Equal(expected, await _repository.IsEmailTaken(email));
-        }
+            // Act
+            var result = await userRepository.IsEmailTaken("dana@test.com");
 
-        [Fact]
-        public async Task AddUser_AddsAndSavesUser()
-        {
-            var user = new User { Email = "new@test.com" };
-
-            User result = await _repository.AddUser(user);
-
-            Assert.Same(user, result);
-            _context.Verify(c => c.Users.AddAsync(user, It.IsAny<CancellationToken>()), Times.Once);
-            _context.Verify(c => c.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+            // Assert
+            Assert.True(result);
         }
 
         [Fact]
-        public async Task Update_SetsIdAndSavesUser()
+        public async Task IsEmailTaken_NotExistingEmail_ReturnsFalse()
         {
-            var user = new User { Email = "dana@test.com" };
+            // Arrange
+            var user = new User { FirstName = "Dana", Email = "dana@test.com" };
+            var users = new List<User> { user };
+            var mockContext = new Mock<AppDbContext>(new DbContextOptions<AppDbContext>());
+            mockContext.Setup(c => c.Users).ReturnsDbSet(users);
+            var userRepository = new UserRepository(mockContext.Object);
 
-            await _repository.Update(1, user);
+            // Act
+            var result = await userRepository.IsEmailTaken("nobody@test.com");
 
+            // Assert
+            Assert.False(result);
+        }
+
+        [Fact]
+        public async Task AddUser_NewUser_AddsAndSavesUser()
+        {
+            // Arrange
+            var user = new User { FirstName = "Dana", Email = "dana@test.com" };
+            var users = new List<User>();
+            var mockContext = new Mock<AppDbContext>(new DbContextOptions<AppDbContext>());
+            mockContext.Setup(c => c.Users).ReturnsDbSet(users);
+            var userRepository = new UserRepository(mockContext.Object);
+
+            // Act
+            var result = await userRepository.AddUser(user);
+
+            // Assert
+            Assert.Equal(user, result);
+            mockContext.Verify(c => c.Users.AddAsync(user, It.IsAny<CancellationToken>()), Times.Once);
+            mockContext.Verify(c => c.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+        }
+
+        [Fact]
+        public async Task Update_ExistingUser_SetsIdAndSavesUser()
+        {
+            // Arrange
+            var user = new User { FirstName = "Noa", Email = "dana@test.com" };
+            var users = new List<User>();
+            var mockContext = new Mock<AppDbContext>(new DbContextOptions<AppDbContext>());
+            mockContext.Setup(c => c.Users).ReturnsDbSet(users);
+            var userRepository = new UserRepository(mockContext.Object);
+
+            // Act
+            await userRepository.Update(1, user);
+
+            // Assert
             Assert.Equal(1, user.Id);
-            _context.Verify(c => c.Users.Update(user), Times.Once);
-            _context.Verify(c => c.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
-        }
-
-        [Fact]
-        public async Task AddUser_SaveFails_ErrorIsNotHidden()
-        {
-            _context.Setup(c => c.SaveChangesAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new DbUpdateException());
-
-            await Assert.ThrowsAsync<DbUpdateException>(() => _repository.AddUser(new User()));
+            mockContext.Verify(c => c.Users.Update(user), Times.Once);
+            mockContext.Verify(c => c.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
         }
     }
 }

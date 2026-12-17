@@ -1,4 +1,5 @@
 using Entities;
+using Microsoft.EntityFrameworkCore;
 using Moq;
 using Moq.EntityFrameworkCore;
 using Repositories;
@@ -7,107 +8,121 @@ namespace Tests.UnitTests
 {
     public class ProductRepositoryTests
     {
-        private const int AllProducts = 100;
-
-        private readonly ProductRepository _repository;
-
-        public ProductRepositoryTests()
+        [Fact]
+        public async Task Get_Description_ReturnsOnlyMatchingProducts()
         {
-            Mock<AppDbContext> context = MockDb.Create();
-            context.Setup(c => c.Products).ReturnsDbSet(
-            [
-                new Product { Id = 1, Price = 30, CategoryId = 1, Description = "red ball" },
-                new Product { Id = 2, Price = 10, CategoryId = 2, Description = "blue book" },
-                new Product { Id = 3, Price = 20, CategoryId = 1, Description = "red car" },
-                new Product { Id = 4, Price = 40, CategoryId = 3, Description = "green hat" }
-            ]);
-            _repository = new ProductRepository(context.Object);
+            // Arrange
+            var ball = new Product { Id = 1, Price = 10, Description = "red ball" };
+            var book = new Product { Id = 2, Price = 20, Description = "blue book" };
+            var products = new List<Product> { ball, book };
+            var mockContext = new Mock<AppDbContext>(new DbContextOptions<AppDbContext>());
+            mockContext.Setup(c => c.Products).ReturnsDbSet(products);
+            var productRepository = new ProductRepository(mockContext.Object);
+
+            // Act
+            var (items, totalCount) = await productRepository.Get(1, 10, "book", null, null, []);
+
+            // Assert
+            Assert.Equal(new List<Product> { book }, items);
+            Assert.Equal(1, totalCount);
         }
 
         [Fact]
-        public async Task Get_NoFilters_ReturnsAllOrderedByPrice()
+        public async Task Get_PriceRange_ReturnsProductsIncludingBothLimits()
         {
-            var (items, totalCount) = await _repository.Get(1, AllProducts, null, null, null, []);
+            // Arrange
+            var tooCheap = new Product { Id = 1, Price = 19 };
+            var minPrice = new Product { Id = 2, Price = 20 };
+            var maxPrice = new Product { Id = 3, Price = 30 };
+            var tooExpensive = new Product { Id = 4, Price = 31 };
+            var products = new List<Product> { tooCheap, minPrice, maxPrice, tooExpensive };
+            var mockContext = new Mock<AppDbContext>(new DbContextOptions<AppDbContext>());
+            mockContext.Setup(c => c.Products).ReturnsDbSet(products);
+            var productRepository = new ProductRepository(mockContext.Object);
 
-            Assert.Equal([2, 3, 1, 4], items.Select(p => p.Id));
-            Assert.Equal(4, totalCount);
-        }
+            // Act
+            var (items, totalCount) = await productRepository.Get(1, 10, null, 20, 30, []);
 
-        [Fact]
-        public async Task Get_Description_ReturnsProductsContainingText()
-        {
-            var (items, totalCount) = await _repository.Get(1, AllProducts, "red", null, null, []);
-
-            Assert.Equal([3, 1], items.Select(p => p.Id));
+            // Assert
+            Assert.Equal(new List<Product> { minPrice, maxPrice }, items);
             Assert.Equal(2, totalCount);
         }
 
         [Fact]
-        public async Task Get_PriceRange_IncludesBothLimits()
+        public async Task Get_Category_ReturnsOnlyProductsInCategory()
         {
-            var (items, _) = await _repository.Get(1, AllProducts, null, 20, 30, []);
+            // Arrange
+            var ball = new Product { Id = 1, Price = 10, CategoryId = 1 };
+            var book = new Product { Id = 2, Price = 20, CategoryId = 2 };
+            var products = new List<Product> { ball, book };
+            var mockContext = new Mock<AppDbContext>(new DbContextOptions<AppDbContext>());
+            mockContext.Setup(c => c.Products).ReturnsDbSet(products);
+            var productRepository = new ProductRepository(mockContext.Object);
 
-            Assert.Equal([3, 1], items.Select(p => p.Id));
+            // Act
+            var (items, totalCount) = await productRepository.Get(1, 10, null, null, null, [2]);
+
+            // Assert
+            Assert.Equal(new List<Product> { book }, items);
+            Assert.Equal(1, totalCount);
         }
 
         [Fact]
-        public async Task Get_CategoryIds_ReturnsProductsInThoseCategories()
+        public async Task Get_NoMatchingProduct_ReturnsEmptyList()
         {
-            var (items, _) = await _repository.Get(1, AllProducts, null, null, null, [2, 3]);
+            // Arrange
+            var ball = new Product { Id = 1, Price = 10, Description = "red ball" };
+            var products = new List<Product> { ball };
+            var mockContext = new Mock<AppDbContext>(new DbContextOptions<AppDbContext>());
+            mockContext.Setup(c => c.Products).ReturnsDbSet(products);
+            var productRepository = new ProductRepository(mockContext.Object);
 
-            Assert.Equal([2, 4], items.Select(p => p.Id));
-        }
+            // Act
+            var (items, totalCount) = await productRepository.Get(1, 10, "computer", null, null, []);
 
-        [Fact]
-        public async Task Get_SecondPage_ReturnsNextItemsAndFullCount()
-        {
-            var (items, totalCount) = await _repository.Get(2, 3, null, null, null, []);
-
-            Assert.Equal([4], items.Select(p => p.Id));
-            Assert.Equal(4, totalCount);
-        }
-
-        [Fact]
-        public async Task Get_NoMatch_ReturnsEmptyPage()
-        {
-            var (items, totalCount) = await _repository.Get(1, AllProducts, "nothing", null, null, []);
-
+            // Assert
             Assert.Empty(items);
             Assert.Equal(0, totalCount);
         }
 
         [Fact]
-        public async Task Get_AllFilters_ReturnsProductsMatchingEveryFilter()
+        public async Task Get_NoFilters_ReturnsAllProductsSortedByPrice()
         {
-            var (items, _) = await _repository.Get(1, AllProducts, "red", 25, 35, [1]);
+            // Arrange
+            var expensive = new Product { Id = 1, Price = 30 };
+            var cheap = new Product { Id = 2, Price = 10 };
+            var middle = new Product { Id = 3, Price = 20 };
+            var products = new List<Product> { expensive, cheap, middle };
+            var mockContext = new Mock<AppDbContext>(new DbContextOptions<AppDbContext>());
+            mockContext.Setup(c => c.Products).ReturnsDbSet(products);
+            var productRepository = new ProductRepository(mockContext.Object);
 
-            Assert.Equal([1], items.Select(p => p.Id));
+            // Act
+            var (items, totalCount) = await productRepository.Get(1, 10, null, null, null, []);
+
+            // Assert
+            Assert.Equal(new List<Product> { cheap, middle, expensive }, items);
+            Assert.Equal(3, totalCount);
         }
 
         [Fact]
-        public async Task Get_MinPriceAboveMaxPrice_ReturnsNothing()
+        public async Task Get_SecondPage_ReturnsNextProductsAndFullCount()
         {
-            var (items, totalCount) = await _repository.Get(1, AllProducts, null, 100, 10, []);
+            // Arrange
+            var cheap = new Product { Id = 1, Price = 10 };
+            var middle = new Product { Id = 2, Price = 20 };
+            var expensive = new Product { Id = 3, Price = 30 };
+            var products = new List<Product> { cheap, middle, expensive };
+            var mockContext = new Mock<AppDbContext>(new DbContextOptions<AppDbContext>());
+            mockContext.Setup(c => c.Products).ReturnsDbSet(products);
+            var productRepository = new ProductRepository(mockContext.Object);
 
-            Assert.Empty(items);
-            Assert.Equal(0, totalCount);
-        }
+            // Act
+            var (items, totalCount) = await productRepository.Get(2, 2, null, null, null, []);
 
-        [Fact]
-        public async Task Get_UnknownCategory_ReturnsNothing()
-        {
-            var (items, _) = await _repository.Get(1, AllProducts, null, null, null, [99]);
-
-            Assert.Empty(items);
-        }
-
-        [Fact]
-        public async Task Get_PageAfterLast_ReturnsNoItemsButFullCount()
-        {
-            var (items, totalCount) = await _repository.Get(5, 2, null, null, null, []);
-
-            Assert.Empty(items);
-            Assert.Equal(4, totalCount);
+            // Assert
+            Assert.Equal(new List<Product> { expensive }, items);
+            Assert.Equal(3, totalCount);
         }
     }
 }

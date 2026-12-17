@@ -13,10 +13,10 @@ All tests are in the one `Tests` project.
 
 | Code | Folder | Replace with a mock |
 |---|---|---|
-| Controller | `UnitTests` | Services. Use the real mapping from `TestMapper.Create()` |
+| Controller | `UnitTests` | Services. Use the real `MappingProfile`, so that a missing map fails the test |
 | Service | `UnitTests` | Repositories |
-| Repository logic | `UnitTests` | `AppDbContext` from `MockDb.Create()`, with `ReturnsDbSet` |
-| `Include`, SQL translation, constraints, collation | `IntegrationTests` | Nothing. Inherit `DatabaseTest` |
+| Repository logic | `UnitTests` | `AppDbContext` |
+| `Include`, SQL translation, constraints, collation | `IntegrationTests` | Nothing. Use a separate test database |
 
 The mocks run LINQ in memory, so a unit test cannot show that an `Include` is missing. Add an integration test for that.
 
@@ -25,27 +25,31 @@ Name the class after the class it tests: `UserServiceTests`, or `UserServiceInte
 ## Structure
 
 - Name tests `Method_Scenario_ExpectedResult`: `GetById_UnknownId_ReturnsNull`. Leave out the scenario only when there is nothing special about it.
-- Arrange, act, assert, separated by blank lines and without `// Arrange` comments. A very short test may act inside the assertion.
+- Mark the three steps in every test with `// Arrange`, `// Act` and `// Assert` comments, separated by blank lines. These comments are the one exception to the clean code rule about comments.
+- Use `[Fact]` only, not `[Theory]`.
 - Test one behavior. Several assertions are fine when they describe the same result, such as a page's items and its total count.
-- Create the mocks and the tested object in fields and the constructor when several tests share them. xUnit creates a new instance for every test.
+- In unit tests, create the data, the mock and the tested object inside each test, so that the whole test can be read in one place.
 - Tests must pass in any order. Never depend on data from another test.
-- Put repeated test data in a private helper such as `CreateUser()`.
 
 ```csharp
 [Fact]
 public async Task GetById_UnknownId_ReturnsNull()
 {
-    _repository.Setup(r => r.GetById(It.IsAny<int>())).ReturnsAsync((Order?)null);
+    // Arrange
+    var users = new List<User> { new User { Id = 1, Email = "dana@test.com" } };
+    var mockContext = new Mock<AppDbContext>(new DbContextOptions<AppDbContext>());
+    mockContext.Setup(c => c.Users).ReturnsDbSet(users);
+    var userRepository = new UserRepository(mockContext.Object);
 
-    Order? result = await _service.GetById(99);
+    // Act
+    var result = await userRepository.GetById(99);
 
+    // Assert
     Assert.Null(result);
 }
 ```
 
-## Data-driven tests
-
-Use `[Theory]` with `[InlineData]` when only the values differ. Use `[MemberData]` when a value cannot be a constant, such as a `decimal` or an object. Do not repeat a case that another test already covers.
+`ReturnsDbSet` comes from the `Moq.EntityFrameworkCore` package. The mock needs the options because `AppDbContext` has no empty constructor, and every mocked `DbSet` must be `virtual`.
 
 ## Assertions
 
@@ -57,8 +61,10 @@ Use `[Theory]` with `[InlineData]` when only the values differ. Use `[MemberData
 
 ## Integration tests
 
-- `DatabaseTest` runs each test in a transaction that is rolled back, so do not clean up by hand.
-- Save data with `SaveAndForget`. After acting, call `Context.ChangeTracker.Clear()` before reading back, or EF returns the object from memory instead of the database.
+- Put the database in a `DatabaseFixture` that creates it with `EnsureCreated` in the constructor and deletes it with `EnsureDeleted` in `Dispose`. Test classes receive it through `IClassFixture<DatabaseFixture>`.
+- Use a separate LocalDB database with a unique name for each fixture, never the real `shop_proj`, because the fixture deletes it and test classes run in parallel.
+- Tests in one class share the database, so use different data, such as another email, in each test.
+- After saving, call `ChangeTracker.Clear()` on the context before reading back, or EF returns the object from memory instead of the database.
 
 ## What to cover
 
