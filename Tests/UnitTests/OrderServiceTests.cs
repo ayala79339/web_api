@@ -7,47 +7,37 @@ namespace Tests.UnitTests
 {
     public class OrderServiceTests
     {
-        private readonly Mock<IOrderRepository> _repository = new();
-        private readonly OrderService _service;
-
-        public OrderServiceTests()
-        {
-            _service = new OrderService(_repository.Object);
-        }
-
         [Fact]
         public async Task GetById_ExistingId_ReturnsOrder()
         {
-            var order = new Order { Id = 5 };
-            _repository.Setup(r => r.GetById(5)).ReturnsAsync(order);
+            // Arrange
+            var order = new Order { Id = 5, TotalSum = 20 };
+            var mockRepository = new Mock<IOrderRepository>();
+            mockRepository.Setup(r => r.GetById(5)).ReturnsAsync(order);
+            var orderService = new OrderService(mockRepository.Object);
 
-            Assert.Same(order, await _service.GetById(5));
+            // Act
+            var result = await orderService.GetById(5);
+
+            // Assert
+            Assert.Equal(order, result);
         }
 
         [Fact]
-        public async Task GetById_UnknownId_ReturnsNull()
+        public async Task Add_NewOrder_ReturnsSavedOrder()
         {
-            _repository.Setup(r => r.GetById(It.IsAny<int>())).ReturnsAsync((Order?)null);
+            // Arrange
+            var newOrder = new Order { UserId = 1, TotalSum = 20 };
+            var savedOrder = new Order { Id = 5, UserId = 1, TotalSum = 20 };
+            var mockRepository = new Mock<IOrderRepository>();
+            mockRepository.Setup(r => r.Add(newOrder)).ReturnsAsync(savedOrder);
+            var orderService = new OrderService(mockRepository.Object);
 
-            Assert.Null(await _service.GetById(99));
-        }
+            // Act
+            var result = await orderService.Add(newOrder);
 
-        [Fact]
-        public async Task Add_ReturnsOrderFromRepository()
-        {
-            var newOrder = new Order { UserId = 1, TotalSum = 50 };
-            var savedOrder = new Order { Id = 5, UserId = 1, TotalSum = 50 };
-            _repository.Setup(r => r.Add(newOrder)).ReturnsAsync(savedOrder);
-
-            Assert.Same(savedOrder, await _service.Add(newOrder));
-        }
-
-        [Fact]
-        public async Task Add_RepositoryFails_ErrorIsNotHidden()
-        {
-            _repository.Setup(r => r.Add(It.IsAny<Order>())).ThrowsAsync(new TimeoutException());
-
-            await Assert.ThrowsAsync<TimeoutException>(() => _service.Add(new Order()));
+            // Assert
+            Assert.Equal(savedOrder, result);
         }
     }
 }

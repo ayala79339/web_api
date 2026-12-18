@@ -11,7 +11,7 @@ dotnet build web_api.slnx
 dotnet run --project web_api --launch-profile https   # https://localhost:7286, http://localhost:5264
 dotnet format web_api.slnx                            # style rules are in web_api/.editorconfig (that project only)
 dotnet test web_api.slnx
-dotnet test web_api.slnx --filter "FullyQualifiedName~UserServiceTests"   # one class or one test
+dotnet test web_api.slnx --filter "FullyQualifiedName~UnitTests"   # skip the LocalDB integration tests
 ```
 
 In Development, Swagger UI is at `/swagger` and the static frontend at `/login.html`.
@@ -30,9 +30,7 @@ Requests flow `web_api` (controllers) → `Services` → `Repositories` (`AppDbC
 
 ## Tests
 
-`Tests/UnitTests` covers controllers (mocked services, real `MappingProfile` from `TestMapper.Create()`), services (mocked repositories) and repositories (mocked `AppDbContext`) with xUnit, Moq and Moq.EntityFrameworkCore. Create the context with `MockDb.Create()`; every `DbSet` must be `virtual`. The mocks run LINQ in memory, so they do not check `Include`, SQL translation or database constraints.
-
-`Tests/IntegrationTests` runs the same layers against LocalDB, in a `shop_proj_tests` database that `DatabaseFixture` creates from the EF model and deletes afterwards. Inherit `DatabaseTest`: each test runs in a transaction that is rolled back. The schema comes from the entities, so these tests do not notice when the real `shop_proj` tables differ. Run only the fast tests with `--filter "FullyQualifiedName~UnitTests"`.
+The tests are the user's coursework, written with Claude's guidance in the teacher's style; the `write-tests` skill describes it. `Tests/UnitTests` uses xUnit and Moq: repositories get a mocked `AppDbContext` (`ReturnsDbSet` from Moq.EntityFrameworkCore, so every `DbSet` must be `virtual`), services get mocked repositories, and controllers get mocked services with the real `MappingProfile`. `Tests/IntegrationTests` uses `DatabaseFixture` through `IClassFixture`: it creates a uniquely named LocalDB database and deletes it afterwards, and the tests in one class share it.
 
 ## Database
 

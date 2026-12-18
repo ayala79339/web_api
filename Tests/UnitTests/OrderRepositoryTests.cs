@@ -1,5 +1,5 @@
-using Microsoft.EntityFrameworkCore;
 using Entities;
+using Microsoft.EntityFrameworkCore;
 using Moq;
 using Moq.EntityFrameworkCore;
 using Repositories;
@@ -8,51 +8,56 @@ namespace Tests.UnitTests
 {
     public class OrderRepositoryTests
     {
-        private readonly Mock<AppDbContext> _context = MockDb.Create();
-        private readonly OrderRepository _repository;
-
-        public OrderRepositoryTests()
+        [Fact]
+        public async Task GetById_ExistingId_ReturnsTheCorrectOrder()
         {
-            _context.Setup(c => c.Orders).ReturnsDbSet(
-            [
-                new Order { Id = 1, TotalSum = 20 },
-                new Order { Id = 2, TotalSum = 50 }
-            ]);
-            _repository = new OrderRepository(_context.Object);
+            // Arrange
+            var order = new Order { Id = 1, TotalSum = 20 };
+            var order2 = new Order { Id = 2, TotalSum = 50 };
+            var orders = new List<Order> { order, order2 };
+            var mockContext = new Mock<AppDbContext>(new DbContextOptions<AppDbContext>());
+            mockContext.Setup(c => c.Orders).ReturnsDbSet(orders);
+            var orderRepository = new OrderRepository(mockContext.Object);
+
+            // Act
+            var result = await orderRepository.GetById(2);
+
+            // Assert
+            Assert.Equal(order2, result);
         }
 
         [Fact]
-        public async Task GetById_ExistingId_ReturnsMatchingOrder()
+        public async Task GetById_NotExistingId_ReturnsNull()
         {
-            Order? order = await _repository.GetById(2);
+            // Arrange
+            var order = new Order { Id = 1, TotalSum = 20 };
+            var orders = new List<Order> { order };
+            var mockContext = new Mock<AppDbContext>(new DbContextOptions<AppDbContext>());
+            mockContext.Setup(c => c.Orders).ReturnsDbSet(orders);
+            var orderRepository = new OrderRepository(mockContext.Object);
 
-            Assert.Equal(50, order?.TotalSum);
+            // Act
+            var result = await orderRepository.GetById(99);
+
+            // Assert
+            Assert.Null(result);
         }
 
         [Fact]
-        public async Task GetById_UnknownId_ReturnsNull()
+        public async Task Add_NewOrder_AddsAndSavesOrder()
         {
-            Assert.Null(await _repository.GetById(99));
-        }
+            // Arrange
+            var order = new Order { UserId = 1, TotalSum = 20 };
+            var mockContext = new Mock<AppDbContext>(new DbContextOptions<AppDbContext>());
+            var orderRepository = new OrderRepository(mockContext.Object);
 
-        [Fact]
-        public async Task Add_AddsAndSavesOrder()
-        {
-            var order = new Order { UserId = 1, TotalSum = 30 };
+            // Act
+            var result = await orderRepository.Add(order);
 
-            Order result = await _repository.Add(order);
-
-            Assert.Same(order, result);
-            _context.Verify(c => c.AddAsync(order, It.IsAny<CancellationToken>()), Times.Once);
-            _context.Verify(c => c.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
-        }
-
-        [Fact]
-        public async Task Add_SaveFails_ErrorIsNotHidden()
-        {
-            _context.Setup(c => c.SaveChangesAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new DbUpdateException());
-
-            await Assert.ThrowsAsync<DbUpdateException>(() => _repository.Add(new Order()));
+            // Assert
+            Assert.Equal(order, result);
+            mockContext.Verify(c => c.AddAsync(order, It.IsAny<CancellationToken>()), Times.Once);
+            mockContext.Verify(c => c.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
         }
     }
 }

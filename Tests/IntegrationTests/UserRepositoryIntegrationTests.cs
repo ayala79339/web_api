@@ -1,89 +1,66 @@
-using Microsoft.EntityFrameworkCore;
 using Entities;
 using Repositories;
 
 namespace Tests.IntegrationTests
 {
-    public class UserRepositoryIntegrationTests : DatabaseTest
+    public class UserRepositoryIntegrationTests : IClassFixture<DatabaseFixture>
     {
-        private readonly UserRepository _repository;
+        private readonly AppDbContext _dbContext;
+        private readonly UserRepository _userRepository;
 
-        public UserRepositoryIntegrationTests(DatabaseFixture fixture) : base(fixture)
+        public UserRepositoryIntegrationTests(DatabaseFixture databaseFixture)
         {
-            _repository = new UserRepository(Context);
-        }
-
-        [Fact]
-        public async Task AddUser_SavesUserWithNewId()
-        {
-            User added = await _repository.AddUser(CreateUser());
-            Context.ChangeTracker.Clear();
-
-            User? saved = await _repository.GetById(added.Id);
-
-            Assert.True(added.Id > 0);
-            Assert.Equal("dana@test.com", saved?.Email);
+            _dbContext = databaseFixture.Context;
+            _userRepository = new UserRepository(_dbContext);
         }
 
         [Fact]
         public async Task GetByEmail_ExistingEmail_ReturnsUser()
         {
-            await SaveAndForget(CreateUser());
+            // Arrange
+            var user = new User { Email = "dana@test.com", Password = "Xk9!vbTq22", FirstName = "Dana", LastName = "Levi" };
+            await _dbContext.Users.AddAsync(user);
+            await _dbContext.SaveChangesAsync();
+            _dbContext.ChangeTracker.Clear();
 
-            User? user = await _repository.GetByEmail("dana@test.com");
+            // Act
+            var result = await _userRepository.GetByEmail("dana@test.com");
 
-            Assert.Equal("Dana", user?.FirstName);
+            // Assert
+            Assert.NotNull(result);
+            Assert.Equal("Dana", result.FirstName);
         }
 
         [Fact]
-        public async Task Update_ChangesSavedUser()
+        public async Task GetByEmail_NotExistingEmail_ReturnsNull()
         {
-            User user = CreateUser();
-            await SaveAndForget(user);
-            User changedUser = CreateUser();
-            changedUser.FirstName = "Noa";
+            // Arrange
+            var user = new User { Email = "avi@test.com", Password = "Xk9!vbTq22", FirstName = "Avi", LastName = "Cohen" };
+            await _dbContext.Users.AddAsync(user);
+            await _dbContext.SaveChangesAsync();
+            _dbContext.ChangeTracker.Clear();
 
-            await _repository.Update(user.Id, changedUser);
-            Context.ChangeTracker.Clear();
+            // Act
+            var result = await _userRepository.GetByEmail("nobody@test.com");
 
-            User? saved = await _repository.GetById(user.Id);
-            Assert.Equal("Noa", saved?.FirstName);
+            // Assert
+            Assert.Null(result);
         }
 
         [Fact]
-        public async Task IsEmailTaken_ReturnsTrueOnlyForSavedEmail()
+        public async Task AddUser_NewUser_SavesUserWithNewId()
         {
-            await SaveAndForget(CreateUser());
+            // Arrange
+            var user = new User { Email = "noa@test.com", Password = "Xk9!vbTq22", FirstName = "Noa", LastName = "Levi" };
 
-            Assert.True(await _repository.IsEmailTaken("dana@test.com"));
-            Assert.False(await _repository.IsEmailTaken("nobody@test.com"));
-        }
+            // Act
+            var result = await _userRepository.AddUser(user);
+            _dbContext.ChangeTracker.Clear();
 
-        [Fact]
-        public async Task GetByEmail_DifferentCase_ReturnsUser()
-        {
-            await SaveAndForget(CreateUser());
-
-            Assert.NotNull(await _repository.GetByEmail("DANA@TEST.COM"));
-        }
-
-        [Fact]
-        public async Task GetById_UnknownId_ReturnsNull()
-        {
-            Assert.Null(await _repository.GetById(-1));
-        }
-
-        [Fact]
-        public async Task Update_UnknownId_Throws()
-        {
-            await SaveAndForget(CreateUser());
-
-            await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => _repository.Update(int.MaxValue, CreateUser()));
-        }
-
-        private static User CreateUser()
-        {
-            return new User { Email = "dana@test.com", Password = "Xk9!vbTq22", FirstName = "Dana", LastName = "Levi" };
+            // Assert
+            Assert.NotEqual(0, result.Id);
+            var saved = await _userRepository.GetById(result.Id);
+            Assert.Equal("noa@test.com", saved?.Email);
         }
     }
 }

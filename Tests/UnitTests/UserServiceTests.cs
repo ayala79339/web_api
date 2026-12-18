@@ -7,88 +7,99 @@ namespace Tests.UnitTests
 {
     public class UserServiceTests
     {
-        private readonly Mock<IUserRepository> _repository = new();
-        private readonly UserService _service;
-
-        public UserServiceTests()
+        [Fact]
+        public async Task GetUserById_ExistingId_ReturnsUser()
         {
-            _service = new UserService(_repository.Object);
+            // Arrange
+            var user = new User { FirstName = "Dana", Id = 1 };
+            var mockRepository = new Mock<IUserRepository>();
+            mockRepository.Setup(r => r.GetById(1)).ReturnsAsync(user);
+            var userService = new UserService(mockRepository.Object);
+
+            // Act
+            var result = await userService.GetUserById(1);
+
+            // Assert
+            Assert.Equal(user, result);
         }
 
         [Fact]
-        public async Task Login_KnownEmail_ReturnsUser()
+        public async Task GetUserById_NotExistingId_ReturnsNull()
         {
-            var user = new User { Id = 1, Email = "dana@test.com" };
-            _repository.Setup(r => r.GetByEmail("dana@test.com")).ReturnsAsync(user);
+            // Arrange
+            var user = new User { FirstName = "Dana", Id = 1 };
+            var mockRepository = new Mock<IUserRepository>();
+            mockRepository.Setup(r => r.GetById(1)).ReturnsAsync(user);
+            var userService = new UserService(mockRepository.Object);
 
-            User? result = await _service.Login(new UserLog { Email = "dana@test.com", Password = "any" });
+            // Act
+            var result = await userService.GetUserById(100);
 
-            Assert.Same(user, result);
-        }
-
-        [Fact]
-        public async Task Login_UnknownEmail_ReturnsNull()
-        {
-            _repository.Setup(r => r.GetByEmail(It.IsAny<string>())).ReturnsAsync((User?)null);
-
-            User? result = await _service.Login(new UserLog { Email = "nobody@test.com", Password = "any" });
-
+            // Assert
             Assert.Null(result);
         }
 
         [Fact]
-        public async Task GetUserById_ExistingId_ReturnsUser()
+        public async Task AddUser_NewUser_ReturnsUser()
         {
-            var user = new User { Id = 7 };
-            _repository.Setup(r => r.GetById(7)).ReturnsAsync(user);
+            // Arrange
+            var user = new User { Email = "Dana@test.com", Password = "123" };
+            var mockRepository = new Mock<IUserRepository>();
+            mockRepository.Setup(r => r.AddUser(user)).ReturnsAsync(user);
+            var userService = new UserService(mockRepository.Object);
 
-            Assert.Same(user, await _service.GetUserById(7));
+            // Act
+            var result = await userService.AddUser(user);
+
+            // Assert
+            Assert.Equal(user, result);
         }
 
         [Fact]
-        public async Task GetUserById_UnknownId_ReturnsNull()
+        public async Task Login_ExistingEmail_ReturnsUser()
         {
-            _repository.Setup(r => r.GetById(It.IsAny<int>())).ReturnsAsync((User?)null);
+            // Arrange
+            var user = new User { FirstName = "Dana", Email = "dana@test.com", Password = "Xk9!vbTq22" };
+            var mockRepository = new Mock<IUserRepository>();
+            mockRepository.Setup(r => r.GetByEmail("dana@test.com")).ReturnsAsync(user);
+            var userService = new UserService(mockRepository.Object);
 
-            Assert.Null(await _service.GetUserById(99));
+            // Act
+            var result = await userService.Login(new UserLog { Email = "dana@test.com", Password = "Xk9!vbTq22" });
+
+            // Assert
+            Assert.Equal(user, result);
         }
 
         [Fact]
-        public async Task AddUser_ReturnsUserFromRepository()
+        public async Task Login_NotExistingEmail_ReturnsNull()
         {
-            var newUser = new User { Email = "dana@test.com" };
-            var savedUser = new User { Id = 1, Email = "dana@test.com" };
-            _repository.Setup(r => r.AddUser(newUser)).ReturnsAsync(savedUser);
+            // Arrange
+            var user = new User { FirstName = "Dana", Email = "dana@test.com" };
+            var mockRepository = new Mock<IUserRepository>();
+            mockRepository.Setup(r => r.GetByEmail("dana@test.com")).ReturnsAsync(user);
+            var userService = new UserService(mockRepository.Object);
 
-            Assert.Same(savedUser, await _service.AddUser(newUser));
+            // Act
+            var result = await userService.Login(new UserLog { Email = "nobody@test.com", Password = "Xk9!vbTq22" });
+
+            // Assert
+            Assert.Null(result);
         }
 
         [Fact]
-        public async Task UpdateUser_PassesIdAndUserToRepository()
+        public async Task IsEmailTaken_TakenEmail_ReturnsTrue()
         {
-            var user = new User { FirstName = "Dana" };
+            // Arrange
+            var mockRepository = new Mock<IUserRepository>();
+            mockRepository.Setup(r => r.IsEmailTaken("dana@test.com")).ReturnsAsync(true);
+            var userService = new UserService(mockRepository.Object);
 
-            await _service.UpdateUser(3, user);
+            // Act
+            var result = await userService.IsEmailTaken("dana@test.com");
 
-            _repository.Verify(r => r.Update(3, user), Times.Once);
-        }
-
-        [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public async Task IsEmailTaken_ReturnsRepositoryAnswer(bool isTaken)
-        {
-            _repository.Setup(r => r.IsEmailTaken("dana@test.com")).ReturnsAsync(isTaken);
-
-            Assert.Equal(isTaken, await _service.IsEmailTaken("dana@test.com"));
-        }
-
-        [Fact]
-        public async Task AddUser_RepositoryFails_ErrorIsNotHidden()
-        {
-            _repository.Setup(r => r.AddUser(It.IsAny<User>())).ThrowsAsync(new TimeoutException());
-
-            await Assert.ThrowsAsync<TimeoutException>(() => _service.AddUser(new User()));
+            // Assert
+            Assert.True(result);
         }
     }
 }

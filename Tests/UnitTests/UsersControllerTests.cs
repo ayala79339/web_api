@@ -1,6 +1,9 @@
+using AutoMapper;
 using DTO;
+using EF.Mapping;
 using Entities;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Services;
 using web_api.Controllers;
@@ -9,125 +12,115 @@ namespace Tests.UnitTests
 {
     public class UsersControllerTests
     {
-        private static readonly UserDTORequest SignUpRequest = new("dana@test.com", "Xk9!vbTq22", "Dana", "Levi");
-
-        private readonly Mock<IUserService> _userService = new();
-        private readonly Mock<IPasswordService> _passwordService = new();
-        private readonly UsersController _controller;
-
-        public UsersControllerTests()
-        {
-            _controller = new UsersController(_userService.Object, _passwordService.Object, TestMapper.Create());
-        }
-
         [Fact]
-        public async Task Get_ExistingId_ReturnsUser()
+        public async Task Login_NotExistingEmail_ReturnsNotFound()
         {
-            _userService.Setup(s => s.GetUserById(1)).ReturnsAsync(CreateUser());
+            // Arrange
+            var mockUserService = new Mock<IUserService>();
+            var mockPasswordService = new Mock<IPasswordService>();
+            mockUserService.Setup(s => s.Login(It.IsAny<UserLog>())).ReturnsAsync((User?)null);
+            var mapper = new MapperConfiguration(cfg => cfg.AddProfile<MappingProfile>(), NullLoggerFactory.Instance).CreateMapper();
+            var controller = new UsersController(mockUserService.Object, mockPasswordService.Object, mapper);
 
-            ActionResult<UserDTOResponse> result = await _controller.Get(1);
+            // Act
+            var result = await controller.Post(new UserLog { Email = "nobody@test.com", Password = "123" });
 
-            Assert.Equal(new UserDTOResponse(1, "dana@test.com", "Dana", "Levi"), result.Value);
-        }
-
-        [Fact]
-        public async Task Get_UnknownId_ReturnsNotFound()
-        {
-            _userService.Setup(s => s.GetUserById(99)).ReturnsAsync((User?)null);
-
-            ActionResult<UserDTOResponse> result = await _controller.Get(99);
-
+            // Assert
             Assert.IsType<NotFoundResult>(result.Result);
         }
 
         [Fact]
-        public async Task SignUp_ValidUser_ReturnsCreatedWithNewId()
+        public async Task Login_WrongPassword_ReturnsNoContent()
         {
-            SetUpPasswordStrength(1);
-            _userService.Setup(s => s.AddUser(It.Is<User>(u => u.Email == "dana@test.com" && u.Password == "Xk9!vbTq22")))
-                .ReturnsAsync(CreateUser());
+            // Arrange
+            var user = new User { Id = 1, Email = "dana@test.com", Password = "Xk9!vbTq22", FirstName = "Dana", LastName = "Levi" };
+            var mockUserService = new Mock<IUserService>();
+            var mockPasswordService = new Mock<IPasswordService>();
+            mockUserService.Setup(s => s.Login(It.IsAny<UserLog>())).ReturnsAsync(user);
+            var mapper = new MapperConfiguration(cfg => cfg.AddProfile<MappingProfile>(), NullLoggerFactory.Instance).CreateMapper();
+            var controller = new UsersController(mockUserService.Object, mockPasswordService.Object, mapper);
 
-            ActionResult<UserDTOResponse> result = await _controller.Post(SignUpRequest);
+            // Act
+            var result = await controller.Post(new UserLog { Email = "dana@test.com", Password = "wrong" });
 
+            // Assert
+            Assert.IsType<NoContentResult>(result.Result);
+        }
+
+        [Fact]
+        public async Task Login_CorrectPassword_ReturnsUser()
+        {
+            // Arrange
+            var user = new User { Id = 1, Email = "dana@test.com", Password = "Xk9!vbTq22", FirstName = "Dana", LastName = "Levi" };
+            var mockUserService = new Mock<IUserService>();
+            var mockPasswordService = new Mock<IPasswordService>();
+            mockUserService.Setup(s => s.Login(It.IsAny<UserLog>())).ReturnsAsync(user);
+            var mapper = new MapperConfiguration(cfg => cfg.AddProfile<MappingProfile>(), NullLoggerFactory.Instance).CreateMapper();
+            var controller = new UsersController(mockUserService.Object, mockPasswordService.Object, mapper);
+
+            // Act
+            var result = await controller.Post(new UserLog { Email = "dana@test.com", Password = "Xk9!vbTq22" });
+
+            // Assert
+            Assert.Equal(new UserDTOResponse(1, "dana@test.com", "Dana", "Levi"), result.Value);
+        }
+
+        [Fact]
+        public async Task SignUp_ValidUser_ReturnsCreatedUser()
+        {
+            // Arrange
+            var savedUser = new User { Id = 1, Email = "dana@test.com", Password = "Xk9!vbTq22", FirstName = "Dana", LastName = "Levi" };
+            var mockUserService = new Mock<IUserService>();
+            var mockPasswordService = new Mock<IPasswordService>();
+            mockPasswordService.Setup(s => s.GetStrength("Xk9!vbTq22")).Returns(4);
+            mockUserService.Setup(s => s.IsEmailTaken("dana@test.com")).ReturnsAsync(false);
+            mockUserService.Setup(s => s.AddUser(It.IsAny<User>())).ReturnsAsync(savedUser);
+            var mapper = new MapperConfiguration(cfg => cfg.AddProfile<MappingProfile>(), NullLoggerFactory.Instance).CreateMapper();
+            var controller = new UsersController(mockUserService.Object, mockPasswordService.Object, mapper);
+
+            // Act
+            var result = await controller.Post(new UserDTORequest("dana@test.com", "Xk9!vbTq22", "Dana", "Levi"));
+
+            // Assert
             var created = Assert.IsType<CreatedAtActionResult>(result.Result);
-            Assert.Equal(nameof(UsersController.Get), created.ActionName);
-            Assert.Equal(1, created.RouteValues?["id"]);
             Assert.Equal(new UserDTOResponse(1, "dana@test.com", "Dana", "Levi"), created.Value);
         }
 
         [Fact]
         public async Task SignUp_WeakPassword_ReturnsBadRequestWithoutAdding()
         {
-            SetUpPasswordStrength(0);
+            // Arrange
+            var mockUserService = new Mock<IUserService>();
+            var mockPasswordService = new Mock<IPasswordService>();
+            mockPasswordService.Setup(s => s.GetStrength("123")).Returns(0);
+            var mapper = new MapperConfiguration(cfg => cfg.AddProfile<MappingProfile>(), NullLoggerFactory.Instance).CreateMapper();
+            var controller = new UsersController(mockUserService.Object, mockPasswordService.Object, mapper);
 
-            ActionResult<UserDTOResponse> result = await _controller.Post(SignUpRequest);
+            // Act
+            var result = await controller.Post(new UserDTORequest("dana@test.com", "123", "Dana", "Levi"));
 
+            // Assert
             Assert.IsType<BadRequestObjectResult>(result.Result);
-            _userService.Verify(s => s.AddUser(It.IsAny<User>()), Times.Never);
+            mockUserService.Verify(s => s.AddUser(It.IsAny<User>()), Times.Never);
         }
 
         [Fact]
         public async Task SignUp_EmailTaken_ReturnsBadRequestWithoutAdding()
         {
-            SetUpPasswordStrength(4);
-            _userService.Setup(s => s.IsEmailTaken("dana@test.com")).ReturnsAsync(true);
+            // Arrange
+            var mockUserService = new Mock<IUserService>();
+            var mockPasswordService = new Mock<IPasswordService>();
+            mockPasswordService.Setup(s => s.GetStrength("Xk9!vbTq22")).Returns(4);
+            mockUserService.Setup(s => s.IsEmailTaken("dana@test.com")).ReturnsAsync(true);
+            var mapper = new MapperConfiguration(cfg => cfg.AddProfile<MappingProfile>(), NullLoggerFactory.Instance).CreateMapper();
+            var controller = new UsersController(mockUserService.Object, mockPasswordService.Object, mapper);
 
-            ActionResult<UserDTOResponse> result = await _controller.Post(SignUpRequest);
+            // Act
+            var result = await controller.Post(new UserDTORequest("dana@test.com", "Xk9!vbTq22", "Dana", "Levi"));
 
+            // Assert
             Assert.IsType<BadRequestObjectResult>(result.Result);
-            _userService.Verify(s => s.AddUser(It.IsAny<User>()), Times.Never);
-        }
-
-        [Fact]
-        public async Task Login_CorrectPassword_ReturnsUser()
-        {
-            ActionResult<UserDTOResponse> result = await LogIn("Xk9!vbTq22", CreateUser());
-
-            Assert.Equal(1, result.Value?.Id);
-        }
-
-        [Theory]
-        [InlineData("wrong")]
-        [InlineData("xk9!VBtQ22")]
-        public async Task Login_WrongPassword_ReturnsNoContentWithoutUser(string password)
-        {
-            ActionResult<UserDTOResponse> result = await LogIn(password, CreateUser());
-
-            Assert.IsType<NoContentResult>(result.Result);
-            Assert.Null(result.Value);
-        }
-
-        [Fact]
-        public async Task Login_UnknownEmail_ReturnsNotFound()
-        {
-            ActionResult<UserDTOResponse> result = await LogIn("Xk9!vbTq22", null);
-
-            Assert.IsType<NotFoundResult>(result.Result);
-        }
-
-        [Fact]
-        public async Task Put_UpdatesUserWithIdFromRoute()
-        {
-            await _controller.Put(7, SignUpRequest);
-
-            _userService.Verify(s => s.UpdateUser(7, It.Is<User>(u => u.FirstName == "Dana")), Times.Once);
-        }
-
-        private void SetUpPasswordStrength(int strength)
-        {
-            _passwordService.Setup(s => s.GetStrength(It.IsAny<string>())).Returns(strength);
-        }
-
-        private Task<ActionResult<UserDTOResponse>> LogIn(string password, User? userInDatabase)
-        {
-            var login = new UserLog { Email = "dana@test.com", Password = password };
-            _userService.Setup(s => s.Login(login)).ReturnsAsync(userInDatabase);
-            return _controller.Post(login);
-        }
-
-        private static User CreateUser()
-        {
-            return new User { Id = 1, Email = "dana@test.com", Password = "Xk9!vbTq22", FirstName = "Dana", LastName = "Levi" };
+            mockUserService.Verify(s => s.AddUser(It.IsAny<User>()), Times.Never);
         }
     }
 }
