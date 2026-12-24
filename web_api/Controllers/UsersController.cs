@@ -52,6 +52,7 @@ namespace web_api.Controllers
             return CreatedAtAction(nameof(Get), new { id = addedUser.Id }, _mapper.Map<UserDTOResponse>(addedUser));
         }
 
+        //The assignment asks controller actions to use DTOs (for example UserLogDto), not the type UserLog from the Entities project
         [HttpPost("loginpost")]
         public async Task<ActionResult<UserDTOResponse>> Post([FromBody] UserLog loginUser)
         {
