@@ -27,6 +27,9 @@ Requests flow `web_api` (controllers) → `Services` → `Repositories` (`AppDbC
 - **Adding a resource** touches every layer: entity, `DbSet` in `AppDbContext`, repository and service with their interfaces, DTOs, maps in both directions, controller, and the `AddScoped` registrations in `web_api/Program.cs`. A missing registration or map still builds and only fails at runtime, so call the endpoint to verify.
 - **Routes are inconsistent:** Products and Categories are under `api/[controller]`; Users, Orders and Password are under `[controller]`. The frontend hardcodes misspelled paths (`/users/loguppost`, `password/check_strengh`), so rename both sides together.
 - **Login** (`POST /users/loginpost`) returns 404 for an unknown email and 204 for a wrong password; `login.js` treats only 200 as success. There is no authentication middleware, and passwords are stored and compared as plain text.
+- **Middleware order matters** (`web_api/Middlewares`, wired in `Program.cs`): `ErrorHandlingMiddleware` is first, so it catches errors from everything after it. `RatingMiddleware` comes after the HTTPS redirect, so redirected requests are not recorded twice, and before static files, so they are recorded too. It shortens values to the `RATING` column sizes, and a failed save is logged without failing the request.
+- **`RatingRepository` uses ADO.NET**, not `AppDbContext`, so it cannot be unit tested with a mocked context.
+- **Logging** goes through `ILogger` to NLog, which writes `c:\temp\logger-<date>.json` (`web_api/nlog.config`).
 
 ## Tests
 
@@ -46,4 +49,3 @@ Remove entries here as they are fixed.
 
 - `GET /api/products` has paging hardcoded to page 1 (pages are 1-based) with 10 items, and the repository filters are not exposed as query parameters. Pass an empty array, not null, for `categoryIds`.
 - `PUT /users/{id}` accepts a weak password and returns 500 for an unknown id.
-- `web_api/nlog.config` is unused: no project references NLog.
